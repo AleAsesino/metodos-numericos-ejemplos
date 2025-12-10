@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Newton–Raphson Interactivo</title>
+  <style>
+    :root{
+      --bg:#eef5ff;
+      --card:#ffffff;
+      --accent:#2b7cff;
+      --accent-2:#19a974;
+      --muted:#6b7280;
+      --shadow: 0 8px 30px rgba(20,30,60,0.08);
+    }
+    html,body{height:100%}
+    body{
+      margin:24px;
+      font-family: Inter, Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #f7fbff 0%, var(--bg) 60%);
+      color: #0f172a;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      justify-content:center;
+    }
+    .container{
+      width:100%;
+      max-width:980px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), var(--card));
+      border-radius:12px;
+      padding:18px;
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+    header{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    h1{ margin:0; font-size:20px; }
+    p.lead{ margin:0; color:var(--muted); font-size:14px; }
+
+    .grid{ display:grid; grid-template-columns:1fr 420px; gap:18px; margin-top:18px; }
+    .card{ background:var(--card); border-radius:10px; padding:16px; box-shadow: 0 6px 18px rgba(15,25,40,0.04); border:1px solid rgba(20,30,60,0.03); }
+    label{ display:block; margin-top:8px; color:var(--muted); font-size:13px; }
+    input[type="number"], button{
+      font-size:14px;
+      border-radius:8px;
+      outline:none;
+      transition:box-shadow .12s, transform .08s;
+    }
+    input[type="number"]{
+      width:100%;
+      padding:10px 12px;
+      border:1px solid #e6eef8;
+      background:linear-gradient(180deg,#fff,#fbfeff);
+      box-sizing:border-box;
+    }
+    input[type="number"]:focus{ box-shadow:0 6px 20px rgba(43,124,255,0.08); border-color:var(--accent); }
+
+    .controls{ display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; align-items:center;}
+    button{
+      background: linear-gradient(180deg,var(--accent), #195fd3);
+      color:white;
+      border:0;
+      padding:10px 14px;
+      cursor:pointer;
+      font-weight:700;
+      box-shadow: 0 10px 26px rgba(43,124,255,0.12);
+    }
+    button.secondary{
+      background:transparent;
+      color:var(--accent);
+      border:1px solid rgba(43,124,255,0.12);
+      box-shadow:none;
+    }
+
+    #resultado{ margin-top:12px; }
+    .big{ color:var(--accent-2); font-size:20px; font-weight:700; }
+
+    .chart-wrap{ width:100%; height:360px; display:flex; align-items:center; justify-content:center; margin-bottom:6px; }
+    canvas{ width:100%; height:100%; border-radius:8px; background:linear-gradient(180deg,#ffffff,#fbfdff); border:1px solid rgba(20,30,60,0.04); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6); }
+
+    footer{ margin-top:10px; color:var(--muted); font-size:13px; text-align:right; }
+
+    @media(max-width:880px){
+      .grid{ grid-template-columns:1fr; }
+      .chart-wrap{ height:260px; }
+    }
+
+    /* small helpers */
+    .muted{ color:var(--muted); font-size:13px; }
+    pre.func{ background:#f3f7fb; padding:8px; border-radius:8px; font-size:13px; color:#0f172a; overflow:auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Método de Newton–Raphson (Ejemplo: altura/cohete)</h1>
+        <p class="lead">Encuentra el tiempo t tal que h(t)=500 con Newton–Raphson y visualiza las iteraciones</p>
+      </div>
+      <div style="text-align:right;"><small class="muted">Función: h(t) = -5t² + 50t + 10  → buscamos h(t)=500</small></div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h3 style="margin-top:0;">Configuración</h3>
+        <label>Valor inicial (t en segundos)</label>
+        <input id="x0" type="number" step="0.01" value="0.5" />
+
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <div style="flex:1">
+            <label>Máx. iteraciones</label>
+            <input id="maxIt" type="number" value="10" />
+          </div>
+          <div style="width:150px">
+            <label>Tolerancia (|f|)</label>
+            <input id="tol" type="number" step="1e-6" value="0.0001" />
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="calcBtn">Calcular</button>
+          <button class="secondary" id="resetBtn">Restablecer</button>
+        </div>
+
+        <div id="resultado" aria-live="polite"></div>
+
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer;">Ver función</summary>
+          <pre class="func">h(t) = -5 t^2 + 50 t + 10
+Buscamos t tal que h(t) = 500  →  f(t) = h(t) - 500</pre>
+        </details>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Gráfica del proceso</h3>
+        <div class="chart-wrap">
+          <canvas id="grafica" width="700" height="360" role="img" aria-label="Gráfica Newton-Raphson"></canvas>
+        </div>
+        <footer>Círculos azules: aproximaciones, línea roja: última tangente y punto final.</footer>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // función f(t) = h(t) - 500
+    function f(t) { return -5 * t * t + 50 * t + 10 - 500; }
+    function df(t) { return -10 * t + 50; }
+
+    function newtonSteps(x0, tol, maxIt) {
+      const puntos = [];
+      let x = x0;
+      for (let i = 0; i < maxIt; i++) {
+        const y = f(x);
+        puntos.push({ x: x, y: y });
+        if (Math.abs(y) <= tol) return { root: x, it: i+1, converged: true, puntos };
+        const d = df(x);
+        if (Math.abs(d) < 1e-12) return { root: x, it: i+1, converged: false, puntos, message: "Derivada ~ 0" };
+        const xn = x - y / d;
+        if (!isFinite(xn)) return { root: x, it: i+1, converged: false, puntos, message: "Divergencia" };
+        x = xn;
+      }
+      return { root: x, it: maxIt, converged: false, puntos, message: "No convergió" };
+    }
+
+    // dibujo responsivo con DPI
+    function dibujar(puntos) {
+      const canvas = document.getElementById('grafica');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.clearRect(0,0,cssW,cssH);
+
+      // márgenes y mapeo
+      const margin = {left:56, right:24, top:20, bottom:40};
+      const W = cssW - margin.left - margin.right;
+      const H = cssH - margin.top - margin.bottom;
+
+      // rango X (t): centrar en aproximaciones
+      let xs = puntos.map(p=>p.x);
+      if (xs.length === 0) xs = [0];
+      const minX = Math.min(...xs, 0) - 1;
+      const maxX = Math.max(...xs, 1) + 1;
+
+      // muestreo función para rango Y
+      const samples = 240;
+      let minY = Infinity, maxY = -Infinity;
+      const fx = [];
+      for (let i=0;i<=samples;i++){
+        const xv = minX + (i/samples)*(maxX - minX);
+        const yv = f(xv);
+        fx.push({x:xv,y:yv});
+        if (yv < minY) minY = yv;
+        if (yv > maxY) maxY = yv;
+      }
+      const padY = Math.max(5, (maxY - minY) * 0.12);
+      minY -= padY; maxY += padY;
+
+      const toPx = x => margin.left + ((x - minX) / (maxX - minX)) * W;
+      const toPy = y => margin.top + H - ((y - minY) / (maxY - minY)) * H;
+
+      // fondo
+      ctx.fillStyle = "#fafbfd";
+      ctx.fillRect(0,0,cssW,cssH);
+
+      // rejilla horizontal
+      ctx.strokeStyle = "#e6eef8";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const yTicks = 5;
+      for (let i=0;i<=yTicks;i++){
+        const v = minY + (i/yTicks)*(maxY - minY);
+        ctx.moveTo(margin.left, toPy(v));
+        ctx.lineTo(cssW - margin.right, toPy(v));
+      }
+      ctx.stroke();
+
+      // ejes
+      ctx.strokeStyle = "#9aa4b2";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(margin.left, margin.top);
+      ctx.lineTo(margin.left, margin.top + H);
+      ctx.moveTo(margin.left, margin.top + H);
+      ctx.lineTo(margin.left + W, margin.top + H);
+      ctx.stroke();
+
+      // etiquetas
+      ctx.fillStyle = "#334155";
+      ctx.font = "12px system-ui, Arial";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let i=0;i<=yTicks;i++){
+        const v = minY + (i/yTicks)*(maxY - minY);
+        ctx.fillText(v.toFixed(0), margin.left - 10, toPy(v));
+      }
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const xTicks = 6;
+      for (let i=0;i<=xTicks;i++){
+        const xv = minX + (i/xTicks)*(maxX - minX);
+        ctx.fillText(xv.toFixed(2) + " s", toPx(xv), margin.top + H + 6);
+      }
+
+      // curva f(t)
+      ctx.strokeStyle = "#16a34a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      fx.forEach((pt,i)=>{
+        const px = toPx(pt.x), py = toPy(pt.y);
+        if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      });
+      ctx.stroke();
+
+      // línea f=0
+      ctx.strokeStyle = "#111827";
+      ctx.setLineDash([4,6]);
+      ctx.beginPath();
+      ctx.moveTo(margin.left, toPy(0));
+      ctx.lineTo(margin.left + W, toPy(0));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // iteraciones: tangentes y puntos
+      puntos.forEach((p,i) => {
+        const px = toPx(p.x), py = toPy(p.y);
+
+        // tangente: y = y0 + m*(x - x0)
+        const mSlope = df(p.x);
+        const xA = minX, xB = maxX;
+        const yA = p.y + mSlope * (xA - p.x);
+        const yB = p.y + mSlope * (xB - p.x);
+
+        ctx.strokeStyle = i === puntos.length - 1 ? "#ef4444" : "rgba(43,124,255,0.14)";
+        ctx.lineWidth = i === puntos.length - 1 ? 1.6 : 1.0;
+        ctx.beginPath();
+        ctx.moveTo(toPx(xA), toPy(yA));
+        ctx.lineTo(toPx(xB), toPy(yB));
+        ctx.stroke();
+
+        // punto en la curva
+        ctx.fillStyle = i === puntos.length - 1 ? "#ef4444" : "#2563eb";
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI*2);
+        ctx.fill();
+
+        // proyección al eje x (nuevo x)
+        if (Math.abs(mSlope) > 1e-12) {
+          const xNew = p.x - p.y / mSlope;
+          ctx.fillStyle = "#7c3aed";
+          ctx.beginPath();
+          ctx.arc(toPx(xNew), toPy(0), 4, 0, Math.PI*2);
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(0,0,0,0.08)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(toPx(xNew), toPy(0));
+          ctx.stroke();
+        }
+
+        // etiquetas pequeñas
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "11px system-ui, Arial";
+        ctx.textAlign = "left";
+        ctx.fillText(`t=${p.x.toFixed(3)} s`, px + 8, py - 12);
+        ctx.fillText(`f=${p.y.toFixed(3)}`, px + 8, py + 2);
+      });
+    }
+
+    // eventos
+    document.getElementById('calcBtn').addEventListener('click', () => {
+      const x0 = parseFloat(document.getElementById('x0').value);
+      const tol = parseFloat(document.getElementById('tol').value) || 1e-6;
+      const maxIt = parseInt(document.getElementById('maxIt').value, 10) || 10;
+      if (isNaN(x0)) return alert('Ingresa un valor inicial válido');
+      const res = newtonSteps(x0, tol, maxIt);
+      const out = document.getElementById('resultado');
+      out.innerHTML = '';
+      if (res.converged) {
+        out.innerHTML = `<div class="big">${res.root.toFixed(4)} s</div><small class="muted">Convergió en ${res.it} iteraciones</small>`;
+      } else {
+        out.innerHTML = `<div class="big">${res.root.toFixed(4)} s</div><small class="muted">No convergió: ${res.message || 'sin convergencia'} (it=${res.it})</small>`;
+      }
+      dibujar(res.puntos);
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      document.getElementById('x0').value = 0.5;
+      document.getElementById('maxIt').value = 10;
+      document.getElementById('tol').value = 0.0001;
+      document.getElementById('resultado').innerHTML = '';
+      const res = newtonSteps(0.5, 1e-4, 1);
+      dibujar(res.puntos);
+    });
+
+    window.addEventListener('load', () => {
+      const res = newtonSteps(parseFloat(document.getElementById('x0').value || 0.5), 1e-4, 1);
+      dibujar(res.puntos);
+    });
+
+    window.addEventListener('resize', () => {
+      const x0 = parseFloat(document.getElementById('x0').value || 0.5);
+      const res = newtonSteps(x0, parseFloat(document.getElementById('tol').value) || 1e-4, 3);
+      dibujar(res.puntos);
+    });
+  </script>
+</body>
+</html>

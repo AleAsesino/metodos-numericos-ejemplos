@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistemas Mal Condicionados</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background-color: #f4f4f9;
+        color: #333;
+    }
+    h1, h2 {
+        color: #2c3e50;
+    }
+    .container {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0px 3px 10px rgba(0,0,0,0.1);
+        max-width: 800px;
+        margin: auto;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+    }
+    th, td {
+        padding: 8px;
+        border: 1px solid #ddd;
+        text-align: center;
+    }
+    th {
+        background-color: #3498db;
+        color: white;
+    }
+    input[type="number"] {
+        width: 80px;
+        padding: 5px;
+    }
+    button {
+        padding: 10px 15px;
+        background-color: #3498db;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    button:hover {
+        background-color: #2980b9;
+    }
+    .solution {
+        background-color: #ecf0f1;
+        padding: 10px;
+        border-radius: 5px;
+        margin-top: 10px;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Sistemas Mal Condicionados: Mezcla de Reactivos</h1>
+    <p>Este ejemplo muestra un sistema de ecuaciones lineales mal condicionado, representando la mezcla de 3 reactivos para cumplir 3 restricciones de composición.</p>
+    
+    <h2>Matriz de Coeficientes (A) y Vector de Resultados (b)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>x1</th>
+                <th>x2</th>
+                <th>x3</th>
+                <th>b</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><input type="number" step="0.01" id="a11" value="0.5"></td>
+                <td><input type="number" step="0.01" id="a12" value="0.3"></td>
+                <td><input type="number" step="0.01" id="a13" value="0.2"></td>
+                <td><input type="number" step="0.001" id="b1" value="1"></td>
+            </tr>
+            <tr>
+                <td><input type="number" step="0.01" id="a21" value="0.51"></td>
+                <td><input type="number" step="0.01" id="a22" value="0.29"></td>
+                <td><input type="number" step="0.01" id="a23" value="0.2"></td>
+                <td><input type="number" step="0.001" id="b2" value="1"></td>
+            </tr>
+            <tr>
+                <td><input type="number" step="0.01" id="a31" value="0.49"></td>
+                <td><input type="number" step="0.01" id="a32" value="0.31"></td>
+                <td><input type="number" step="0.01" id="a33" value="0.2"></td>
+                <td><input type="number" step="0.001" id="b3" value="1"></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <button onclick="solveSystem()">Calcular Solución</button>
+
+    <div class="solution" id="solutionDiv">
+        <h2>Resultados</h2>
+        <p id="solStandard"></p>
+        <p id="solRegularized"></p>
+        <p id="condNumber"></p>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/numeric/1.2.6/numeric.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.11.0/math.min.js"></script>
+<script>
+function solveSystem() {
+    let A = [
+        [parseFloat(document.getElementById('a11').value),
+         parseFloat(document.getElementById('a12').value),
+         parseFloat(document.getElementById('a13').value)],
+        [parseFloat(document.getElementById('a21').value),
+         parseFloat(document.getElementById('a22').value),
+         parseFloat(document.getElementById('a23').value)],
+        [parseFloat(document.getElementById('a31').value),
+         parseFloat(document.getElementById('a32').value),
+         parseFloat(document.getElementById('a33').value)]
+    ];
+
+    let b = [
+        parseFloat(document.getElementById('b1').value),
+        parseFloat(document.getElementById('b2').value),
+        parseFloat(document.getElementById('b3').value)
+    ];
+
+    // Solución estándar con numeric.js
+    let solStd = numeric.solve(A,b);
+
+    // Solución regularizada (Tikhonov)
+    let lambda = 1e-3;
+    let AT = numeric.transpose(A);
+    let ATA = numeric.dot(AT,A);
+    let I = numeric.identity(ATA.length);
+    let ATA_reg = numeric.add(ATA,numeric.mul(lambda,I));
+    let ATb = numeric.dot(AT,b);
+    let solReg = numeric.solve(ATA_reg, ATb);
+
+    document.getElementById('solStandard').innerText = 
+        'Solución estándar: x1=' + solStd[0].toFixed(4) +
+        ', x2=' + solStd[1].toFixed(4) +
+        ', x3=' + solStd[2].toFixed(4);
+
+    document.getElementById('solRegularized').innerText = 
+        'Solución regularizada: x1=' + solReg[0].toFixed(4) +
+        ', x2=' + solReg[1].toFixed(4) +
+        ', x3=' + solReg[2].toFixed(4);
+
+    // Número de condición aproximado
+    let cond = math.cond(A);
+    document.getElementById('condNumber').innerText = 'Número de condición: ' + cond.toFixed(2);
+}
+</script>
+
+</body>
+</html>

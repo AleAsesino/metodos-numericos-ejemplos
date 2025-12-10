@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Página Principal</title>
+  <style>
+    :root{
+      --bg: #f0f6ff;
+      --card: #ffffff;
+      --accent: #2563eb;
+      --accent-2: #1d4ed8;
+      --muted: #6b7280;
+      --shadow: 0 12px 36px rgba(20,30,60,0.08);
+    }
+    html,body{height:100%;margin:0;}
+    body{
+      font-family: Inter, Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,#f8fbff 0%,var(--bg) 60%);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      color:#0f172a;
+      box-sizing:border-box;
+    }
+
+    .container{
+      width:100%;
+      max-width:420px;
+      background:var(--card);
+      border-radius:14px;
+      padding:28px;
+      box-shadow:var(--shadow);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:stretch;
+      text-align:center;
+    }
+
+    .title{
+      font-size:18px;
+      font-weight:700;
+      margin:0 0 6px 0;
+    }
+    .subtitle{
+      margin:0 0 14px 0;
+      color:var(--muted);
+      font-size:13px;
+    }
+
+    .btn{
+      appearance:none;
+      -webkit-appearance:none;
+      width:100%;
+      padding:12px 14px;
+      border-radius:10px;
+      border:0;
+      background: linear-gradient(180deg,var(--accent),var(--accent-2));
+      color:#fff;
+      font-weight:700;
+      font-size:16px;
+      cursor:pointer;
+      box-shadow: 0 10px 24px rgba(37,99,235,0.12);
+      transition: transform .12s ease, box-shadow .12s ease, opacity .12s;
+    }
+
+    .btn + .btn{ margin-top:10px; }
+
+    .btn.secondary{
+      background:transparent;
+      color:var(--accent);
+      border:1px solid rgba(37,99,235,0.12);
+      box-shadow:none;
+    }
+
+    .btn:hover{ transform: translateY(-3px); box-shadow: 0 14px 34px rgba(37,99,235,0.14); }
+    .btn:active{ transform:none; box-shadow: 0 6px 14px rgba(37,99,235,0.10); }
+    .btn:focus{ outline:3px solid rgba(37,99,235,0.14); outline-offset:2px; }
+
+    @media(min-width:700px){
+      .container{ padding:32px; }
+      .btn{ font-size:17px; padding:14px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="navigation" aria-label="Navegación principal">
+    <h1 class="title">Ejemplos</h1>
+    <p class="subtitle">Aplicados en la vida real</p>
+
+    <button class="btn" onclick="location.href='index2.html'">Raices de ecuaciones(Metodo de newton Rapshon)</button>
+    <button class="btn" onclick="location.href='index3.html'">Sistemas de ecuaciones lineales(condicionamiento y estabilidad)</button>
+    <button class="btn secondary" onclick="location.href='index4.html'">Interponlacion(metodo de newton)</button>
+  </div>
+</body>
+</html>

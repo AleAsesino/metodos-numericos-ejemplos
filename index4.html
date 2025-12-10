@@ -1,0 +1,392 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interpolación de Newton en Finanzas</title>
+  <style>
+    :root{
+      --bg:#f3f6fb;
+      --card:#ffffff;
+      --accent:#2b7cff;
+      --accent-2:#19a974;
+      --muted:#6b7280;
+      --shadow: 0 6px 18px rgba(20,30,60,0.08);
+      --glass: rgba(255,255,255,0.6);
+    }
+    html,body{height:100%}
+    body {
+      font-family: Inter, Roboto, "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial;
+      margin: 24px;
+      background: linear-gradient(180deg, #eef5ff 0%, var(--bg) 60%);
+      color: #111827;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      justify-content:center;
+    }
+    .container{
+      width:100%;
+      max-width:980px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.85), var(--card));
+      border-radius:12px;
+      padding:20px;
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    h2{ margin: 0 0 6px 0; font-size:20px; }
+    p.lead{ margin:0; color:var(--muted); font-size:14px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 360px;
+      gap:18px;
+      margin-top:18px;
+    }
+
+    .card{
+      background:var(--card);
+      border-radius:10px;
+      padding:14px;
+      box-shadow: 0 4px 12px rgba(15,25,40,0.04);
+      border:1px solid rgba(20,30,60,0.03);
+    }
+
+    table{ width:100%; border-collapse:separate; border-spacing:8px 6px; margin-top:8px;}
+    td, th { border:0; padding:0; vertical-align:middle; }
+    th{ color:var(--muted); text-align:left; font-weight:600; font-size:13px; padding-bottom:6px;}
+    input[type="number"]{
+      width:100%;
+      box-sizing:border-box;
+      padding:8px 10px;
+      border-radius:8px;
+      border:1px solid #e6eef8;
+      background:linear-gradient(180deg, #fff, #fbfeff);
+      font-size:14px;
+      outline:none;
+      transition:box-shadow .12s, border-color .12s;
+    }
+    input[type="number"]:focus{ box-shadow:0 4px 12px rgba(43,124,255,0.08); border-color:var(--accent); }
+
+    .controls { display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap;}
+    button{
+      background: linear-gradient(180deg,var(--accent), #195fd3);
+      color:white;
+      border:0;
+      padding:10px 14px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+      box-shadow: 0 8px 22px rgba(43,124,255,0.12);
+    }
+    button.secondary{
+      background:transparent;
+      color:var(--accent);
+      border:1px solid rgba(43,124,255,0.12);
+      box-shadow:none;
+      font-weight:600;
+    }
+
+    #result{
+      margin-top:12px;
+    }
+    .result-value{
+      display:flex;
+      align-items:baseline;
+      gap:12px;
+    }
+    .big{
+      color:var(--accent-2);
+      font-size:28px;
+      font-weight:700;
+    }
+    small.muted{ color:var(--muted); font-size:13px; }
+
+    /* Canvas responsive */
+    .chart-wrap{
+      width:100%;
+      height:320px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    canvas{ width:100%; height:100%; border-radius:8px; background:linear-gradient(180deg,#ffffff,#fbfdff); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6); border:1px solid rgba(20,30,60,0.04); }
+
+    footer{ margin-top:14px; color:var(--muted); font-size:13px; text-align:right; }
+
+    @media(max-width:880px){
+      .grid{ grid-template-columns: 1fr; }
+      .chart-wrap{ height:240px; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h2>Interpolación de Newton - Curva de Tasas</h2>
+        <p class="lead">Estimación de tasas para plazos intermedios usando polinomio de Newton</p>
+      </div>
+      <div style="text-align:right;">
+        <small class="muted">Ejemplo: banco publica 30, 90 y 200 días</small>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h3 style="margin-top:0;">Datos conocidos (ya cargados)</h3>
+        <table>
+          <tr><th>Días (X)</th><th>Tasa (%) (Y)</th></tr>
+          <tr>
+            <td><input id="x0" type="number" step="any" value="30"></td>
+            <td><input id="y0" type="number" step="any" value="3.2"></td>
+          </tr>
+          <tr>
+            <td><input id="x1" type="number" step="any" value="90"></td>
+            <td><input id="y1" type="number" step="any" value="3.7"></td>
+          </tr>
+          <tr>
+            <td><input id="x2" type="number" step="any" value="200"></td>
+            <td><input id="y2" type="number" step="any" value="4.8"></td>
+          </tr>
+        </table>
+
+        <h3 style="margin-top:12px;">Plazo a interpolar</h3>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="xval" type="number" step="any" value="120" style="width:140px;">
+          <div class="controls">
+            <button id="calcBtn">Calcular y Graficar</button>
+            <button class="secondary" id="resetBtn">Restablecer</button>
+          </div>
+        </div>
+
+        <div id="result" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Gráfica</h3>
+        <div class="chart-wrap">
+          <canvas id="chart" width="700" height="360" role="img" aria-label="Gráfica de interpolación"></canvas>
+        </div>
+        <footer>Los puntos azules son datos conocidos; el punto rojo es la estimación.</footer>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ...existing code...
+    // Newton interpolation implementation
+    function newtonPolynomial(x, xs, ys) {
+      const n = xs.length;
+      let coef = [...ys];
+      for (let j = 1; j < n; j++) {
+        for (let i = n - 1; i >= j; i--) {
+          coef[i] = (coef[i] - coef[i - 1]) / (xs[i] - xs[i - j]);
+        }
+      }
+      let result = coef[n - 1];
+      for (let i = n - 2; i >= 0; i--) result = result * (x - xs[i]) + coef[i];
+      return result;
+    }
+
+    function interpolar() {
+      const xs = [
+        parseFloat(document.getElementById('x0').value),
+        parseFloat(document.getElementById('x1').value),
+        parseFloat(document.getElementById('x2').value)
+      ];
+      const ys = [
+        parseFloat(document.getElementById('y0').value),
+        parseFloat(document.getElementById('y1').value),
+        parseFloat(document.getElementById('y2').value)
+      ];
+      const x = parseFloat(document.getElementById('xval').value);
+
+      const P = newtonPolynomial(x, xs, ys);
+
+      document.getElementById('result').innerHTML = `
+        <div class="result-value">
+          <div>
+            <small class="muted">Tasa estimada para</small>
+            <div class="big">${P.toFixed(4)} %</div>
+            <small class="muted">para ${x} días</small>
+          </div>
+        </div>
+      `;
+
+      dibujarGrafica(xs, ys, x, P);
+    }
+
+    // Ajuste de canvas para pantallas de alta densidad y dibujo mejorado
+    function dibujarGrafica(xs, ys, xInterp, yInterp) {
+      const canvas = document.getElementById("chart");
+      const ctx = canvas.getContext("2d");
+
+      // Ajuste DPI-responsivo
+      const dpr = window.devicePixelRatio || 1;
+      const cssW = canvas.clientWidth;
+      const cssH = canvas.clientHeight;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0); // escala al CSS
+
+      // Clear
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      // Margenes
+      const margin = {left:48, right:18, top:18, bottom:36};
+      const W = cssW - margin.left - margin.right;
+      const H = cssH - margin.top - margin.bottom;
+
+      // Rango X y Y dinámico
+      const minX = Math.min(...xs, xInterp);
+      const maxX = Math.max(...xs, xInterp);
+      const padX = Math.max(20, (maxX - minX) * 0.12);
+      const X0 = minX - padX;
+      const X1 = maxX + padX;
+
+      const minY = Math.min(...ys, yInterp);
+      const maxY = Math.max(...ys, yInterp);
+      const padY = Math.max(0.2, (maxY - minY) * 0.12);
+      const Y0 = Math.max(0, minY - padY);
+      const Y1 = maxY + padY;
+
+      // Map function
+      const toPx = (x) => margin.left + ((x - X0) / (X1 - X0)) * W;
+      const toPy = (y) => margin.top + H - ((y - Y0) / (Y1 - Y0)) * H;
+
+      // Fondo y rejilla
+      ctx.fillStyle = "#fafbfd";
+      ctx.fillRect(0,0,cssW,cssH);
+
+      ctx.strokeStyle = "#e6eef8";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const yTicks = 5;
+      for (let i=0;i<=yTicks;i++){
+        const v = Y0 + (i/yTicks)*(Y1 - Y0);
+        const py = toPy(v);
+        ctx.moveTo(margin.left, py);
+        ctx.lineTo(cssW - margin.right, py);
+      }
+      ctx.stroke();
+
+      // Ejes
+      ctx.strokeStyle = "#9aa4b2";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      // eje Y
+      ctx.moveTo(margin.left, margin.top);
+      ctx.lineTo(margin.left, margin.top + H);
+      // eje X
+      ctx.moveTo(margin.left, margin.top + H);
+      ctx.lineTo(margin.left + W, margin.top + H);
+      ctx.stroke();
+
+      // Etiquetas e ticks
+      ctx.fillStyle = "#334155";
+      ctx.font = "12px system-ui, Arial";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      for (let i=0;i<=yTicks;i++){
+        const v = Y0 + (i/yTicks)*(Y1 - Y0);
+        const py = toPy(v);
+        ctx.fillText(v.toFixed(2) + " %", margin.left - 10, py);
+      }
+
+      // X ticks
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const xTicks = 6;
+      for (let i=0;i<=xTicks;i++){
+        const xv = X0 + (i/xTicks)*(X1 - X0);
+        const px = toPx(xv);
+        ctx.fillText(Math.round(xv) + "d", px, margin.top + H + 6);
+      }
+
+      // Curva interpolada (verde suave)
+      ctx.strokeStyle = "#16a34a";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const steps = Math.max(120, Math.round(W));
+      for (let i = 0; i <= steps; i++) {
+        const xv = X0 + (i / steps) * (X1 - X0);
+        const yv = newtonPolynomial(xv, xs, ys);
+        const px = toPx(xv);
+        const py = toPy(yv);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Puntos conocidos (azul)
+      ctx.fillStyle = "#2563eb";
+      xs.forEach((x, i) => {
+        const px = toPx(x);
+        const py = toPy(ys[i]);
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+        // etiqueta pequeña
+        ctx.font = "11px system-ui, Arial";
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "center";
+        ctx.fillText(ys[i].toFixed(2) + "%", px, py - 10);
+      });
+
+      // Punto interpolado (rojo)
+      const pxI = toPx(xInterp);
+      const pyI = toPy(yInterp);
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(pxI, pyI, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "12px system-ui, Arial";
+      ctx.fillStyle = "#7f1d1d";
+      ctx.textAlign = "center";
+      ctx.fillText(yInterp.toFixed(4) + "%", pxI, pyI - 12);
+    }
+
+    // Eventos
+    document.getElementById('calcBtn').addEventListener('click', interpolar);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      document.getElementById('x0').value = 30;
+      document.getElementById('y0').value = 3.2;
+      document.getElementById('x1').value = 90;
+      document.getElementById('y1').value = 3.7;
+      document.getElementById('x2').value = 200;
+      document.getElementById('y2').value = 4.8;
+      document.getElementById('xval').value = 120;
+      interpolar();
+    });
+
+    // Dibuja inicial
+    window.addEventListener('load', interpolar);
+    window.addEventListener('resize', () => {
+      // redraw on resize to adapt canvas
+      const xs = [
+        parseFloat(document.getElementById('x0').value),
+        parseFloat(document.getElementById('x1').value),
+        parseFloat(document.getElementById('x2').value)
+      ];
+      const ys = [
+        parseFloat(document.getElementById('y0').value),
+        parseFloat(document.getElementById('y1').value),
+        parseFloat(document.getElementById('y2').value)
+      ];
+      const x = parseFloat(document.getElementById('xval').value);
+      dibujarGrafica(xs, ys, x, newtonPolynomial(x, xs, ys));
+    });
+  
+  </script>
+
+</body>
+</html>
